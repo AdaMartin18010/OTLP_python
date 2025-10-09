@@ -1,0 +1,31 @@
+# Docker Compose配置 - Jaeger All-in-One
+# 用于可视化查看OpenTelemetry追踪数据
+
+version: '3.8'
+
+services:
+  # Jaeger All-in-One (包含Collector, Query, UI)
+  jaeger:
+    image: jaegertracing/all-in-one:1.51
+    container_name: jaeger
+    ports:
+      # Jaeger UI
+      - "16686:16686"
+      # OTLP gRPC receiver
+      - "4317:4317"
+      # OTLP HTTP receiver
+      - "4318:4318"
+      # Jaeger Thrift HTTP
+      - "14268:14268"
+      # Zipkin compatible endpoint
+      - "9411:9411"
+    environment:
+      - COLLECTOR_OTLP_ENABLED=true
+      - LOG_LEVEL=info
+    networks:
+      - otel-network
+
+networks:
+  otel-network:
+    driver: bridge
+
