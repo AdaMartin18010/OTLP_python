@@ -1,165 +1,203 @@
-"""
-Pytest配置和共享fixtures
+"""Pytest configuration and shared fixtures.
 
-提供测试所需的共享资源和配置。
+This module provides common test fixtures and configuration for all tests.
 """
 
-import pytest
 import os
 import sys
-from typing import Generator, Dict, Any
-from unittest.mock import Mock
+from pathlib import Path
+from typing import Generator
 
-# 添加项目根目录到Python路径
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
-
-from opentelemetry import trace, metrics, _logs
+import pytest
+from opentelemetry import trace
 from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import SimpleSpanProcessor, ConsoleSpanExporter
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor, InMemorySpanExporter
 from opentelemetry.sdk.metrics import MeterProvider
 from opentelemetry.sdk.metrics.export import InMemoryMetricReader
-from opentelemetry.sdk._logs import LoggerProvider
-from opentelemetry.sdk._logs.export import SimpleLogRecordProcessor, ConsoleLogExporter
 from opentelemetry.sdk.resources import Resource
 
+# Add parent directory to path for imports
+sys.path.insert(0, str(Path(__file__).parent.parent))
 
-@pytest.fixture
-def mock_resource() -> Resource:
-    """创建测试用的Resource"""
+
+@pytest.fixture(scope="session")
+def test_resource() -> Resource:
+    """Create a test resource with standard attributes.
+    
+    Returns:
+        Resource with test service information
+    """
     return Resource.create({
         "service.name": "test-service",
-        "service.version": "1.0.0",
-        "deployment.environment": "test"
+        "service.version": "1.0.0-test",
+        "deployment.environment": "test",
     })
 
 
 @pytest.fixture
-def tracer_provider(mock_resource) -> Generator[TracerProvider, None, None]:
-    """创建测试用的TracerProvider"""
-    provider = TracerProvider(resource=mock_resource)
-    provider.add_span_processor(SimpleSpanProcessor(ConsoleSpanExporter()))
+def tracer_provider(test_resource: Resource) -> Generator[TracerProvider, None, None]:
+    """Create a TracerProvider with in-memory exporter for testing.
+    
+    Args:
+        test_resource: Test resource fixture
+        
+    Yields:
+        TracerProvider configured for testing
+    """
+    # Create in-memory exporter
+    exporter = InMemorySpanExporter()
+    
+    # Create provider
+    provider = TracerProvider(resource=test_resource)
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    
+    # Set as global provider
     trace.set_tracer_provider(provider)
+    
     yield provider
+    
+    # Cleanup
     provider.shutdown()
 
 
 @pytest.fixture
-def tracer(tracer_provider) -> trace.Tracer:
-    """获取Tracer实例"""
+def memory_exporter(tracer_provider: TracerProvider) -> InMemorySpanExporter:
+    """Get the in-memory span exporter from tracer provider.
+    
+    Args:
+        tracer_provider: TracerProvider fixture
+        
+    Returns:
+        InMemorySpanExporter for verifying spans
+    """
+    processor = tracer_provider._active_span_processor._span_processors[0]
+    return processor.span_exporter
+
+
+@pytest.fixture
+def tracer(tracer_provider: TracerProvider) -> trace.Tracer:
+    """Create a test tracer.
+    
+    Args:
+        tracer_provider: TracerProvider fixture
+        
+    Returns:
+        Tracer instance for creating spans
+    """
     return trace.get_tracer(__name__)
 
 
 @pytest.fixture
-def meter_provider(mock_resource) -> Generator[MeterProvider, None, None]:
-    """创建测试用的MeterProvider"""
+def meter_provider(test_resource: Resource) -> Generator[MeterProvider, None, None]:
+    """Create a MeterProvider with in-memory reader for testing.
+    
+    Args:
+        test_resource: Test resource fixture
+        
+    Yields:
+        MeterProvider configured for testing
+    """
+    # Create in-memory reader
     reader = InMemoryMetricReader()
-    provider = MeterProvider(resource=mock_resource, metric_readers=[reader])
-    metrics.set_meter_provider(provider)
+    
+    # Create provider
+    provider = MeterProvider(
+        resource=test_resource,
+        metric_readers=[reader]
+    )
+    
     yield provider
+    
+    # Cleanup
     provider.shutdown()
 
 
 @pytest.fixture
-def meter(meter_provider) -> metrics.Meter:
-    """获取Meter实例"""
-    return metrics.get_meter(__name__)
+def meter(meter_provider: MeterProvider):
+    """Create a test meter.
+    
+    Args:
+        meter_provider: MeterProvider fixture
+        
+    Returns:
+        Meter instance for creating metrics
+    """
+    return meter_provider.get_meter(__name__)
 
 
-@pytest.fixture
-def logger_provider(mock_resource) -> Generator[LoggerProvider, None, None]:
-    """创建测试用的LoggerProvider"""
-    provider = LoggerProvider(resource=mock_resource)
-    provider.add_log_record_processor(SimpleLogRecordProcessor(ConsoleLogExporter()))
-    _logs.set_logger_provider(provider)
-    yield provider
-    provider.shutdown()
-
-
-@pytest.fixture
-def otel_logger(logger_provider) -> _logs.Logger:
-    """获取Logger实例"""
-    return _logs.get_logger(__name__)
-
-
-@pytest.fixture
-def sample_span_attributes() -> Dict[str, Any]:
-    """示例Span属性"""
-    return {
-        "http.method": "GET",
-        "http.url": "https://example.com/api",
-        "http.status_code": 200,
-        "user.id": 12345
-    }
-
-
-@pytest.fixture
-def sample_metric_attributes() -> Dict[str, Any]:
-    """示例Metric属性"""
-    return {
-        "endpoint": "/api/users",
-        "method": "GET",
-        "status": "success"
-    }
-
-
-@pytest.fixture
-def clean_env() -> Generator[None, None, None]:
-    """清理环境变量的fixture"""
+@pytest.fixture(autouse=True)
+def reset_environment():
+    """Reset environment variables before each test."""
+    # Store original env vars
     original_env = os.environ.copy()
+    
+    # Clear OTEL env vars
+    otel_vars = [k for k in os.environ.keys() if k.startswith('OTEL_')]
+    for var in otel_vars:
+        del os.environ[var]
+    
     yield
-    # 恢复原始环境变量
+    
+    # Restore original env vars
     os.environ.clear()
     os.environ.update(original_env)
 
 
 @pytest.fixture
-def mock_otlp_endpoint() -> str:
-    """Mock OTLP端点"""
-    return "localhost:4317"
+def temp_config_file(tmp_path: Path) -> Path:
+    """Create a temporary config file for testing.
+    
+    Args:
+        tmp_path: pytest tmp_path fixture
+        
+    Returns:
+        Path to temporary config file
+    """
+    config_file = tmp_path / "otel_config.yaml"
+    config_file.write_text("""
+service:
+  name: test-service
+  version: 1.0.0
+
+exporter:
+  endpoint: http://localhost:4317
+  protocol: grpc
+
+sampling:
+  strategy: always_on
+""")
+    return config_file
 
 
-@pytest.fixture(autouse=True)
-def reset_global_providers():
-    """每个测试后重置全局providers"""
-    yield
-    # 测试完成后重置
-    try:
-        trace.get_tracer_provider().shutdown()
-    except:
-        pass
-    try:
-        metrics.get_meter_provider().shutdown()
-    except:
-        pass
-    try:
-        _logs.get_logger_provider().shutdown()
-    except:
-        pass
+# Pytest configuration
+def pytest_configure(config):
+    """Configure pytest with custom markers."""
+    config.addinivalue_line(
+        "markers", "unit: mark test as a unit test"
+    )
+    config.addinivalue_line(
+        "markers", "integration: mark test as an integration test"
+    )
+    config.addinivalue_line(
+        "markers", "e2e: mark test as an end-to-end test"
+    )
+    config.addinivalue_line(
+        "markers", "performance: mark test as a performance test"
+    )
+    config.addinivalue_line(
+        "markers", "slow: mark test as slow running"
+    )
 
 
-# 测试辅助函数
-def assert_span_attributes(span, expected_attributes: Dict[str, Any]):
-    """断言Span属性"""
-    actual_attributes = dict(span.attributes)
-    for key, value in expected_attributes.items():
-        assert key in actual_attributes, f"Missing attribute: {key}"
-        assert actual_attributes[key] == value, f"Attribute {key}: expected {value}, got {actual_attributes[key]}"
-
-
-def assert_metric_value(metric_data, expected_value: float, delta: float = 0.01):
-    """断言Metric值"""
-    for data_point in metric_data.data.data_points:
-        assert abs(data_point.value - expected_value) < delta, \
-            f"Metric value: expected {expected_value}, got {data_point.value}"
-
-
-# 性能测试辅助
-@pytest.fixture
-def benchmark_threshold():
-    """性能基准阈值"""
-    return {
-        "span_creation": 0.001,  # 1ms
-        "metric_record": 0.0005,  # 0.5ms
-        "log_emit": 0.001  # 1ms
-    }
-
+def pytest_collection_modifyitems(config, items):
+    """Modify test collection to add markers."""
+    for item in items:
+        # Auto-mark tests based on path
+        if "unit" in str(item.fspath):
+            item.add_marker(pytest.mark.unit)
+        elif "integration" in str(item.fspath):
+            item.add_marker(pytest.mark.integration)
+        elif "e2e" in str(item.fspath):
+            item.add_marker(pytest.mark.e2e)
+        elif "performance" in str(item.fspath):
+            item.add_marker(pytest.mark.performance)

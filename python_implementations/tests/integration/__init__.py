@@ -1,6 +1,4 @@
-"""
-集成测试模块
+"""Integration tests package.
 
-测试多个组件之间的交互。
+Contains end-to-end and integration tests for the OTLP implementation.
 """
-

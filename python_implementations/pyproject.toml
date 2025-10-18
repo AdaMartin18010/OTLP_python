@@ -7,7 +7,7 @@ name = "otlp-python-implementations"
 version = "1.0.0"
 description = "完整的OTLP标准Python实现集 - 基于2025年10月最新规范"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.14"
 license = {text = "MIT"}
 authors = [
     {name = "OTLP Python Implementation Team", email = "team@example.com"}
@@ -35,13 +35,13 @@ classifiers = [
 ]
 
 dependencies = [
-    "opentelemetry-api>=1.27.0",
-    "opentelemetry-sdk>=1.27.0",
-    "opentelemetry-exporter-otlp>=1.27.0",
-    "grpcio>=1.65.0",
-    "protobuf>=5.28.0",
-    "fastapi>=0.115.0",
-    "pydantic>=2.9.0",
+    "opentelemetry-api>=1.27.0,<2.0.0",
+    "opentelemetry-sdk>=1.27.0,<2.0.0",
+    "opentelemetry-exporter-otlp>=1.27.0,<2.0.0",
+    "grpcio>=1.65.0,<2.0.0",
+    "protobuf>=5.28.0,<6.0.0",
+    "fastapi>=0.115.0,<1.0.0",
+    "pydantic>=2.9.0,<3.0.0",
 ]
 
 [project.optional-dependencies]

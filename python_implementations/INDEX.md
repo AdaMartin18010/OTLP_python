@@ -619,21 +619,21 @@ CI/CD集成:    650 行 (4%)
 
 ### 中级 (Day 3-5)
 
-4. `02_semantic_conventions/` - 语义约定
-5. `04_core_components/` - 核心组件
-6. `05_sampling_performance/` - 采样策略
+1. `02_semantic_conventions/` - 语义约定
+2. `04_core_components/` - 核心组件
+3. `05_sampling_performance/` - 采样策略
 
 ### 高级 (Day 6-10)
 
-7. `06_practical_examples/microservices/` - 微服务
-8. `07_security_compliance/` - 安全合规
-9. `08_cloud_platforms/` - 云平台集成
+1. `06_practical_examples/microservices/` - 微服务
+2. `07_security_compliance/` - 安全合规
+3. `08_cloud_platforms/` - 云平台集成
 
 ### 专家 (Week 2+)
 
-10. `09_cicd_integration/` - CI/CD
-11. `10_utilities/` - 工具开发
-12. 自定义扩展和贡献
+1. `09_cicd_integration/` - CI/CD
+2. `10_utilities/` - 工具开发
+3. 自定义扩展和贡献
 
 ---
 
@@ -668,6 +668,6 @@ CI/CD集成:    650 行 (4%)
 
 ---
 
-**Made with ❤️ by OTLP Python Team**
+**Made with ❤️ by OTLP Python Team**-
 
-*最后更新: 2025-10-11*
+*最后更新: 2025-10-11*-

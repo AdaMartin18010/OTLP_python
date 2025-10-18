@@ -1,0 +1,75 @@
+/* 自定义样式 */
+
+:root {
+  --md-primary-fg-color: #3f51b5;
+  --md-accent-fg-color: #ff4081;
+}
+
+/* 卡片样式 */
+.md-typeset .grid.cards > ol > li,
+.md-typeset .grid.cards > ul > li {
+  border-radius: 8px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.md-typeset .grid.cards > ol > li:hover,
+.md-typeset .grid.cards > ul > li:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+}
+
+/* 代码块样式优化 */
+.md-typeset pre > code {
+  border-radius: 6px;
+}
+
+/* 按钮样式 */
+.md-button {
+  border-radius: 20px;
+  padding: 8px 24px;
+}
+
+.md-button--primary {
+  background-color: var(--md-primary-fg-color);
+}
+
+/* 表格样式 */
+.md-typeset table:not([class]) {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* 提示框样式 */
+.md-typeset .admonition {
+  border-radius: 8px;
+  border-left-width: 4px;
+}
+
+/* 代码高亮 */
+.highlight .err {
+  border: none;
+  background-color: transparent;
+}
+
+/* 导航栏 */
+.md-tabs__link {
+  font-weight: 500;
+}
+
+/* 徽章样式 */
+.md-typeset img[alt*="badge"] {
+  margin: 0 2px;
+}
+
+/* 深色模式优化 */
+[data-md-color-scheme="slate"] {
+  --md-code-bg-color: #1e1e1e;
+}
+
+/* 响应式优化 */
+@media screen and (max-width: 76.1875em) {
+  .md-nav--primary .md-nav__title {
+    background-color: var(--md-primary-fg-color);
+  }
+}
+
